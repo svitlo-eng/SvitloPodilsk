@@ -1,0 +1,19 @@
+{
+  "name": "Свет • Подольск, Виноградная 16",
+  "short_name": "Свет Подольск",
+  "description": "График отключения электроэнергии: г. Подольск, ул. Виноградная, 16 (ДТЕК Одеські електромережі)",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
