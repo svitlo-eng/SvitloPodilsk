@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="theme-color" content="#090b10">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Свет Подольск">
+  <meta name="description" content="График отключения света: Подольск, ул. Виноградная, 16 (ДТЕК Одеські електромережі)">
+  <title>Свет • Подольск, Виноградная 16</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <link rel="apple-touch-icon" href="./icon.svg">
+  <style>
+    :root {
+      --bg: #090b10;
+      --surface: #121620;
+      --surface-2: #1a202e;
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f6fc;
+      --muted: #8b95a8;
+      --green: #22c55e;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --green-border: rgba(34, 197, 94, 0.4);
+      --yellow: #f59e0b;
+      --yellow-bg: rgba(245, 158, 11, 0.14);
+      --yellow-border: rgba(245, 158, 11, 0.42);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.15);
+      --red-border: rgba(239, 68, 68, 0.45);
+      --accent: #3b82f6;
+      --radius: 20px;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+      line-height: 1.35;
+      min-height: 100dvh;
+    }
+
+    body {
+      padding: max(14px, env(safe-area-inset-top)) 14px max(28px, env(safe-area-inset-bottom));
+    }
+
+    .app {
+      max-width: 520px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 2px;
+    }
+
+    .address-wrap h1 {
+      margin: 0;
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .address-sub {
+      margin-top: 2px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .queue-btn {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 9px 12px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .queue-btn span.badge-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+
+    /* Hero Status Card */
+    .status-card {
+      position: relative;
+      border-radius: 24px;
+      padding: 20px 18px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      overflow: hidden;
+      transition: background 0.25s ease, border-color 0.25s ease;
+    }
+
+    .status-card.state-on {
+      background: radial-gradient(circle at top right, rgba(34, 197, 94, 0.2), transparent 65%), var(--surface);
+      border-color: var(--green-border);
+    }
+
+    .status-card.state-maybe {
+      background: radial-gradient(circle at top right, rgba(245, 158, 11, 0.22), transparent 65%), var(--surface);
+      border-color: var(--yellow-border);
+    }
+
+    .status-card.state-off {
+      background: radial-gradient(circle at top right, rgba(239, 68, 68, 0.24), transparent 65%), var(--surface);
+      border-color: var(--red-border);
+    }
+
+    .status-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .kyiv-clock {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text);
+    }
+
+    .status-main {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .status-icon {
+      width: 56px;
+      height: 56px;
+      border-radius: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 28px;
+    }
+
+    .state-on .status-icon { background: var(--green-bg); color: var(--green); }
+    .state-maybe .status-icon { background: var(--yellow-bg); color: var(--yellow); }
+    .state-off .status-icon { background: var(--red-bg); color: var(--red); }
+
+    .status-title {
+      margin: 0;
+      font-size: 27px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.05;
+    }
+
+    .state-on .status-title { color: var(--green); }
+    .state-maybe .status-title { color: var(--yellow); }
+    .state-off .status-title { color: var(--red); }
+
+    .status-sub {
+      margin-top: 5px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .countdown-box {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .countdown-label {
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .countdown-value {
+      font-size: 24px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .countdown-secs {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--muted);
+      margin-left: 3px;
+    }
+
+    .notice-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 11px 14px;
+      border-radius: 16px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fcd34d;
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .notice-banner.visible { display: flex; }
+
+    .notice-banner button {
+      flex-shrink: 0;
+      border: none;
+      background: var(--yellow);
+      color: #090b10;
+      font-weight: 700;
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    /* Card container */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+    }
+
+    /* Day tabs */
+    .tabs-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      background: var(--bg);
+      padding: 4px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      width: 100%;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 9px 10px;
+      border-radius: 10px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--surface-2);
+      color: var(--text);
+    }
+
+    /* 24h linear bar */
+    .timeline-bar-wrap {
+      position: relative;
+      margin-bottom: 16px;
+    }
+
+    .timeline-bar {
+      display: flex;
+      height: 16px;
+      border-radius: 8px;
+      overflow: hidden;
+      background: var(--bg);
+      border: 1px solid var(--border);
+    }
+
+    .t-seg {
+      flex: 1;
+      border-right: 1px solid rgba(9, 11, 16, 0.35);
+    }
+
+    .t-seg:last-child { border-right: none; }
+    .t-seg.v-0 { background: var(--green); opacity: 0.78; }
+    .t-seg.v-1 { background: var(--yellow); }
+    .t-seg.v-2 { background: var(--red); }
+
+    .now-marker {
+      position: absolute;
+      top: -4px;
+      bottom: -4px;
+      width: 3px;
+      background: #ffffff;
+      border-radius: 3px;
+      box-shadow: 0 0 8px rgba(255, 255, 255, 0.9);
+      transform: translateX(-50%);
+      pointer-events: none;
+    }
+
+    .timeline-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* 24-hour grid */
+    .hours-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .hour-cell {
+      position: relative;
+      height: 44px;
+      border-radius: 11px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+      user-select: none;
+    }
+
+    .hour-cell span.sub-h {
+      font-size: 9px;
+      font-weight: 600;
+      opacity: 0.8;
+      margin-top: 1px;
+    }
+
+    .hour-cell.is-now {
+      outline: 2.5px solid #ffffff;
+      outline-offset: 1px;
+      z-index: 2;
+    }
+
+    .hour-cell.is-now::after {
+      content: "";
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 6px #fff;
+    }
+
+    /* Legend & summary */
+    .legend-row {
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      display: inline-block;
+    }
+
+    .dot-0 { background: var(--green); }
+    .dot-1 { background: var(--yellow); }
+    .dot-2 { background: var(--red); }
+
+    /* Intervals list */
+    .section-title {
+      margin: 0 0 10px;
+      font-size: 14px;
+      font-weight: 700;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .intervals-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .interval-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--surface-2);
+      border-left: 4px solid var(--green);
+      font-size: 14px;
+    }
+
+    .interval-item.type-1 { border-left-color: var(--yellow); }
+    .interval-item.type-2 { border-left-color: var(--red); }
+    .interval-item.active-now {
+      background: rgba(255, 255, 255, 0.08);
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+    }
+
+    .interval-time {
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      font-size: 15px;
+    }
+
+    .interval-meta {
+      text-align: right;
+    }
+
+    .interval-label {
+      font-weight: 700;
+      font-size: 13px;
+    }
+
+    .interval-item.type-2 .interval-label { color: var(--red); }
+    .interval-item.type-1 .interval-label { color: var(--yellow); }
+    .interval-item.type-0 .interval-label { color: var(--green); }
+
+    .interval-dur {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Action Buttons */
+    .actions-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 700;
+      padding: 14px 12px;
+      border-radius: 16px;
+      cursor: pointer;
+      text-decoration: none;
+      text-align: center;
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: transparent;
+      color: #ffffff;
+    }
+
+    .btn-full {
+      grid-column: span 2;
+    }
+
+    .btn-subtle {
+      background: var(--surface);
+      color: var(--muted);
+      font-size: 13px;
+      padding: 12px;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(6px);
+      display: none;
+      align-items: flex-end;
+      justify-content: center;
+      z-index: 50;
+      padding: 12px;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 18px 16px calc(18px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+    }
+
+    .close-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    /* Queue picker */
+    .queues-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .q-item {
+      padding: 13px 8px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface-2);
+      color: var(--text);
+      font-size: 16px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .q-item.active {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    /* Editor controls */
+    .brush-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .brush-btn {
+      padding: 9px 6px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .brush-btn.active.b-2 { background: var(--red-bg); color: var(--red); border-color: var(--red-border); }
+    .brush-btn.active.b-1 { background: var(--yellow-bg); color: var(--yellow); border-color: var(--yellow-border); }
+    .brush-btn.active.b-0 { background: var(--green-bg); color: var(--green); border-color: var(--green-border); }
+
+    .editor-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+
+    .editor-grid.half-mode {
+      grid-template-columns: repeat(6, 1fr);
+    }
+
+    .ed-cell {
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      font-size: 12px;
+      font-weight: 800;
+      color: #fff;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-variant-numeric: tabular-nums;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.65);
+    }
+
+    .textarea-box {
+      width: 100%;
+      min-height: 68px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      font-family: inherit;
+      font-size: 14px;
+      resize: vertical;
+    }
+
+    .row-between {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chip-btn {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 10px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .input-pin {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      font-size: 22px;
+      font-weight: 800;
+      text-align: center;
+      letter-spacing: 0.35em;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(22px + env(safe-area-inset-bottom));
+      transform: translateX(-50%) translateY(20px);
+      background: #1f2937;
+      color: #fff;
+      border: 1px solid rgba(255,255,255,0.16);
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 100;
+      white-space: nowrap;
+      max-width: 90vw;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .muted-note {
+      font-size: 12px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <!-- Header -->
+    <header class="header">
+      <div class="address-wrap">
+        <h1>Подольск • ул. Виноградная, 16</h1>
+        <div class="address-sub">Одесская обл. • ДТЕК Одеські електромережі</div>
+      </div>
+      <button class="queue-btn" id="openQueueBtn" type="button" aria-label="Выбрать очередь">
+        <span class="badge-dot"></span>
+        <span>Очередь <strong id="queueLabel">1.1</strong></span>
+        <span>▾</span>
+      </button>
+    </header>
+
+    <!-- Current Status Dashboard -->
+    <section class="status-card state-on" id="statusCard">
+      <div class="status-top">
+        <span class="kyiv-clock" id="kyivClock">Киев: --:--:--</span>
+        <span class="status-pill" id="statusQueuePill">Очередь 1.1</span>
+      </div>
+      <div class="status-main">
+        <div class="status-icon" id="statusIcon">⚡</div>
+        <div>
+          <h2 class="status-title" id="statusTitle">СВЕТ ЕСТЬ</h2>
+          <div class="status-sub" id="statusSub">Электроснабжение по графику</div>
+        </div>
+      </div>
+      <div class="countdown-box">
+        <div class="countdown-label" id="countdownLabel">До следующего изменения</div>
+        <div class="countdown-value" id="countdownValue">—</div>
+      </div>
+    </section>
+
+    <!-- Unset Schedule Notice -->
+    <div class="notice-banner" id="emptyNotice">
+      <span>График на сегодня для очереди <strong id="noticeQueue">1.1</strong> ещё не внесён.</span>
+      <button type="button" id="noticeEditBtn">Внести</button>
+    </div>
+
+    <!-- 24-Hour Schedule -->
+    <section class="card">
+      <div class="tabs-row">
+        <div class="tabs">
+          <button class="tab-btn active" id="tabToday" type="button">Сегодня</button>
+          <button class="tab-btn" id="tabTomorrow" type="button">Завтра</button>
+        </div>
+      </div>
+
+      <div class="timeline-bar-wrap">
+        <div class="timeline-bar" id="timelineBar"></div>
+        <div class="now-marker" id="nowMarker"></div>
+        <div class="timeline-labels">
+          <span>00:00</span>
+          <span>06:00</span>
+          <span>12:00</span>
+          <span>18:00</span>
+          <span>24:00</span>
+        </div>
+      </div>
+
+      <div class="hours-grid" id="hoursGrid"></div>
+
+      <div class="legend-row">
+        <div class="legend-item"><span class="dot dot-0"></span> Есть</div>
+        <div class="legend-item"><span class="dot dot-1"></span> Возможно</div>
+        <div class="legend-item"><span class="dot dot-2"></span> Нет</div>
+        <div id="daySummaryText" style="margin-left:auto; font-weight:700; color:var(--text);"></div>
+      </div>
+    </section>
+
+    <!-- Exact Intervals -->
+    <section class="card">
+      <div class="section-title">
+        <span>Точные интервалы</span>
+        <span id="intervalsDateLabel"></span>
+      </div>
+      <div class="intervals-list" id="intervalsList"></div>
+    </section>
+
+    <!-- Actions -->
+    <section class="actions-grid">
+      <butto
